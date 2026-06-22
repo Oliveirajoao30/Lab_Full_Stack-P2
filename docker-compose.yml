@@ -1,0 +1,71 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: p2_mongo
+    restart: unless-stopped
+    ports:
+      - "27019:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - lab_net
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: p2_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: labfullstack
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - lab_net
+
+  api:
+    build: ./api
+    container_name: p2_api
+    restart: unless-stopped
+    depends_on:
+      - mongo
+      - postgres
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      MONGO_URI: mongodb://mongo:27017/labfullstack
+      PG_HOST: postgres
+      PG_PORT: 5432
+      PG_DB: labfullstack
+      PG_USER: postgres
+      PG_PASS: postgres123
+      JWT_SECRET: s3cr3t_lab_fullstack_p2
+      JWT_EXPIRES_IN: 1h
+    ports:
+      - "3002:3000"
+    networks:
+      - lab_net
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:3002
+    container_name: p2_frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "5174:80"
+    networks:
+      - lab_net
+
+volumes:
+  mongo_data:
+  pg_data:
+
+networks:
+  lab_net:
+    driver: bridge
